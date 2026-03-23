@@ -1,0 +1,113 @@
+"use server";
+
+import { connectDB } from "@/lib/mongoose";
+import User from "@/models/User";
+import bcrypt from "bcryptjs";
+import { redirect } from "next/navigation";
+import jwt from "jsonwebtoken";
+import { cookies } from "next/headers";
+
+type SignUpState = {
+    error?: string;
+    success?: string;
+};
+
+type SignInState = {
+    error?: string;
+};
+export async function signUp(_prevState: SignUpState, formData: FormData): Promise<SignUpState> {
+    try {
+        await connectDB();
+
+        const name = formData.get("name");
+        const email = formData.get("email");
+        const password = formData.get("password");
+
+        if (typeof name !== "string" || typeof email !== "string" || typeof password !== "string") {
+            return { error: "Please fill all fields correctly.", success: undefined };
+        }
+
+        const existingUser = await User.findOne({ email });
+        if (existingUser) {
+            return { error: "User already exists", success: undefined };
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        await User.create({ name, email, password: hashedPassword });
+
+        return { success: "User created successfully", error: undefined };
+    } catch (error) {
+        console.error(error);
+        return { error: "Something went wrong while signing up.", success: undefined };
+    }
+
+}
+
+export async function signIn(_prevState: SignInState, formData: FormData): Promise<SignInState> {
+    try {
+        await connectDB();
+
+        const email = formData.get("email");
+        const password = formData.get("password");
+
+        if (typeof email !== "string" || typeof password !== "string") {
+            return { error: "Please fill all fields correctly." };
+        }
+
+        const user = await User.findOne({ email });
+        if (!user) return { error: "User not found" };
+
+        const isPasswordCorrect = await bcrypt.compare(password, user.password);
+        if (!isPasswordCorrect) return { error: "Invalid password" };
+
+        const token = jwt.sign(
+            { id: user._id },
+            process.env.JWT_SECRET!,
+            { expiresIn: "1h" }
+        );
+
+        const cookieStore = await cookies();
+        cookieStore.set("accessToken", token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            maxAge: 3600
+        });
+    } catch (error) {
+        console.error(error);
+        return { error: "Something went wrong while signing in." };
+    }
+
+    redirect("/blog");
+}
+
+export async function getUserId() {
+    const cookieStore = await cookies();
+    const token = cookieStore.get("accessToken");
+    if (!token) {
+        return null;
+    }
+    const decoded = jwt.verify(token.value, process.env.JWT_SECRET!);
+    return (decoded as { id: string }).id;
+}
+
+/** Same as getUserId but never throws (invalid/expired token → null). */
+export async function getUserIdSafe(): Promise<string | null> {
+    try {
+        return await getUserId();
+    } catch {
+        return null;
+    }
+}
+
+export async function getUserProfile(userId: string) {
+    await connectDB();
+    const user = await User.findById(userId).select("-password -createdAt -updatedAt -__v");
+    return user;
+}
+
+export async function logout() {
+    const cookieStore = await cookies();
+    cookieStore.delete("accessToken");
+    redirect("/");
+}
