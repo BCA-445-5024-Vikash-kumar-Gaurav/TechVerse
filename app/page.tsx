@@ -18,6 +18,7 @@ import {
   Star,
   ChevronRight,
 } from "lucide-react";
+import SplashCursor from "@/components/SplashCursor";
 
 export const metadata = {
   title: "TeachVerse — Where students become teachers. Share skills. Learn in public.",
@@ -70,6 +71,8 @@ export default async function HomePage() {
 
   return (
     <div className="relative min-h-[calc(100vh-3.5rem)] overflow-hidden bg-black text-white">
+        <SplashCursor />
+
       {/* Enhanced Background with animated gradient */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-violet-950/60 via-black to-black" />
       <div className="pointer-events-none absolute -left-40 top-20 h-96 w-96 animate-pulse rounded-full bg-violet-600/30 blur-3xl" style={{ animationDuration: '8s' }} />
