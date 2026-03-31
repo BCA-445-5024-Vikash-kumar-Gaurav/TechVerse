@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
+import type { GoogleUserInfo } from "@/lib/google-oauth";
 
 type SignUpState = {
     error?: string;
@@ -58,6 +59,10 @@ export async function signIn(_prevState: SignInState, formData: FormData): Promi
         const user = await User.findOne({ email });
         if (!user) return { error: "User not found" };
 
+        if (!user.password) {
+            return { error: "This account uses Google sign in" };
+        }
+
         const isPasswordCorrect = await bcrypt.compare(password, user.password);
         if (!isPasswordCorrect) return { error: "Invalid password" };
 
@@ -79,6 +84,41 @@ export async function signIn(_prevState: SignInState, formData: FormData): Promi
     }
 
     redirect("/blog");
+}
+
+/** Called from the Google OAuth callback route only (sets session cookie). */
+export async function signInWithGoogleProfile(profile: GoogleUserInfo): Promise<void> {
+    if (!profile.sub || !profile.email) {
+        throw new Error("Invalid Google profile");
+    }
+
+    await connectDB();
+
+    let user = await User.findOne({ googleId: profile.sub });
+    if (!user) {
+        user = await User.findOne({ email: profile.email });
+        if (user) {
+            user.googleId = profile.sub;
+            if (profile.picture) user.profilePicture = profile.picture;
+            await user.save();
+        } else {
+            user = await User.create({
+                name: profile.name?.trim() || profile.email.split("@")[0],
+                email: profile.email,
+                googleId: profile.sub,
+                profilePicture: profile.picture,
+            });
+        }
+    }
+
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET!, { expiresIn: "1h" });
+
+    const cookieStore = await cookies();
+    cookieStore.set("accessToken", token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 3600,
+    });
 }
 
 export async function getUserId() {
@@ -111,3 +151,4 @@ export async function logout() {
     cookieStore.delete("accessToken");
     redirect("/");
 }
+

@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { LogIn, Mail, Lock } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { GoogleOAuthButton } from "@/components/GoogleOAuthButton";
 
 const initialState = {
   error: undefined
@@ -22,6 +23,15 @@ export default function SignInPage() {
       toast.error(state.error);
     }
   }, [state?.error]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const err = params.get("error");
+    if (err) {
+      toast.error(decodeURIComponent(err));
+      window.history.replaceState({}, "", "/signin");
+    }
+  }, []);
 
   return (
     <div className="min-h-screen bg-black flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
@@ -107,6 +117,17 @@ export default function SignInPage() {
               >
                 {pending ? "Signing in..." : "Sign In"}
               </Button>
+
+              <div className="relative py-2">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-violet-500/20" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase tracking-wide">
+                  <span className="bg-black/40 px-2 text-gray-500">Or</span>
+                </div>
+              </div>
+
+              <GoogleOAuthButton />
             </form>
           </CardContent>
           
