@@ -16,6 +16,11 @@ type SignUpState = {
 type SignInState = {
     error?: string;
 };
+
+type ResetPasswordState = {
+    error?: string;
+    success?: string;
+};
 export async function signUp(_prevState: SignUpState, formData: FormData): Promise<SignUpState> {
     try {
         await connectDB();
@@ -84,6 +89,50 @@ export async function signIn(_prevState: SignInState, formData: FormData): Promi
     }
 
     redirect("/blog");
+}
+
+export async function resetPassword(
+    _prevState: ResetPasswordState,
+    formData: FormData
+): Promise<ResetPasswordState> {
+    try {
+        await connectDB();
+
+        const email = formData.get("email");
+        const password = formData.get("password");
+        const confirmPassword = formData.get("confirmPassword");
+
+        if (typeof email !== "string" || typeof password !== "string" || typeof confirmPassword !== "string") {
+            return { error: "Please fill all fields correctly.", success: undefined };
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+        if (!normalizedEmail) {
+            return { error: "Email is required.", success: undefined };
+        }
+
+        if (password.length < 8) {
+            return { error: "Password must be at least 8 characters long.", success: undefined };
+        }
+
+        if (password !== confirmPassword) {
+            return { error: "Passwords do not match.", success: undefined };
+        }
+
+        const user = await User.findOne({ email: normalizedEmail });
+        if (!user) {
+            return { error: "No account found for this email.", success: undefined };
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+        user.password = hashedPassword;
+        await user.save();
+
+        return { success: "Password updated. You can sign in now.", error: undefined };
+    } catch (error) {
+        console.error(error);
+        return { error: "Something went wrong while resetting password.", success: undefined };
+    }
 }
 
 /** Called from the Google OAuth callback route only (sets session cookie). */
