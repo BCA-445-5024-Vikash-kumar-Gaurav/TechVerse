@@ -1,15 +1,14 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { exchangeCodeForTokens, fetchGoogleUserInfo } from "@/lib/google-oauth";
+import {
+  exchangeCodeForTokens,
+  fetchGoogleUserInfo,
+  resolveAppBaseUrl,
+} from "@/lib/google-oauth";
 import { signInWithGoogleProfile } from "@/actions/authActions";
 
-function redirectBase(): URL {
-  const base = process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000";
-  return new URL(base.replace(/\/$/, ""));
-}
-
 export async function GET(request: Request) {
-  const base = redirectBase();
+  const base = new URL(resolveAppBaseUrl(request));
   const url = new URL(request.url);
   const oauthError = url.searchParams.get("error");
   if (oauthError) {
@@ -30,7 +29,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const tokens = await exchangeCodeForTokens(code);
+    const tokens = await exchangeCodeForTokens(code, request);
     const profile = await fetchGoogleUserInfo(tokens.access_token);
     await signInWithGoogleProfile(profile);
   } catch (e) {
