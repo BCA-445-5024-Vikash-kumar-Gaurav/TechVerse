@@ -168,7 +168,14 @@ export default function SignUpPage() {
 
         {/* Footer note */}
         <p className="text-center text-xs text-gray-600 mt-6">
-          By signing up, you agree to our Terms and Privacy Policy
+          By signing up, you agree to our{" "}
+          <Link href="/terms" className="text-violet-400 hover:text-violet-300 underline-offset-2 hover:underline">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="text-violet-400 hover:text-violet-300 underline-offset-2 hover:underline">
+            Privacy Policy
+          </Link>
         </p>
       </div>
     </div>

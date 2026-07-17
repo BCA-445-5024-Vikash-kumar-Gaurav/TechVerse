@@ -22,7 +22,6 @@ const links = [
   { href: "/", label: "Home" },
   { href: "/blog", label: "Blog" },
   { href: "/create", label: "Create" },
-  { href: "/privacy", label: "Privacy" },
 ] as const;
 
 function NavLink({
